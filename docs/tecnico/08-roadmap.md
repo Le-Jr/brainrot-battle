@@ -4,7 +4,7 @@
 
 | Área | Limitação | Caminho possível |
 |------|-----------|------------------|
-| Animação | Os personagens têm 19 quadros próprios, incluindo caminhada de quatro fases, ataques com três fases e agachamento. Ataques baixos/aéreos e quedas ainda usam transformações. | Acrescentar quadros específicos de rasteira, ataques aéreos e queda. |
+| Animação | Os personagens têm 19 quadros próprios mais 13 poses de rasteira, golpes aéreos e queda, montadas por membro a partir deles (`tools/sprite_poses`). Cada golpe aéreo e baixo tem um só quadro de impacto. | Desenhar quadros de preparação e recuperação para esses golpes. |
 | Vozes | A síntese de voz depende das vozes instaladas; no celular costumam ser robóticas. | Gravar ou licenciar falas e tocá-las de `public/audio/`. |
 | Áudio dos memes | Os clipes originais do TikTok não são usados. | Tocar arquivos fornecidos no lugar da voz sintetizada. |
 | Tempo de boot | Cerca de 0,4 s para pintar os 13 cenários (já escondido pela tela de carregamento animada). | Pré-renderizar os cenários para PNG no build. |
@@ -16,7 +16,6 @@
 
 ## Ideias
 
-- Normais de comando por personagem e um segundo especial (por exemplo, com meia-lua para trás).
 - Interrupções "Here comes a new challenger!" no meio da campanha (a frase já existe em `HYPE.challenger`).
 - Finais ilustrados com arte em tela cheia.
 - Cores alternativas liberadas por nível e um personagem secreto depois de vencer o chefe no difícil.

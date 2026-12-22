@@ -14,6 +14,7 @@
 | `npm run render` | Gera `tests/out-poses.png` e `tests/out-stages.png` para conferir no olho |
 | `npm run readme:art` | Regera as imagens do README em `assets/readme/` |
 | `npm run sprites` | Pipeline de sprites (Python) |
+| `npm run sprites:moves` | Rasteira, golpes aéreos e quedas (Python com `numpy` e `pillow`) |
 | `npm run stages:art` | Pipeline da arte dos cenários: `assets/stage-art/` → `public/stages/` |
 
 ## Testes headless
@@ -56,6 +57,16 @@ node tests/sprite-art.js     # fases distintas, agachamento, disparo e efeitos
 ```
 
 As entradas ficam em `assets/sprite-art/`; os prompts completos e o roteiro de poses estão em [../arte/prompts-sprites.md](../arte/prompts-sprites.md). Os PNGs originais são locais, como os originais dos cenários. As folhas empacotadas, atlas e metadados são versionados.
+
+### Poses extras (`sprites:moves`)
+
+```bash
+python3 -m venv .venv-sprites && .venv-sprites/bin/pip install numpy pillow
+.venv-sprites/bin/python tools/sprite_poses/build.py                 # todos
+.venv-sprites/bin/python tools/sprite_poses/build.py tung --sheet output/tung.png   # um só, com folha de revisão
+```
+
+Lê os atlas prontos, então não precisa dos PNGs originais. `tests/sprite-art.js` confere que as 13 poses existem, são diferentes entre si, não afundam no chão e não flutuam.
 
 ### Pipeline legado
 

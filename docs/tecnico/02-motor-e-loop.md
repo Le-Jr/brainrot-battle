@@ -39,7 +39,7 @@ game.destroy();
 function frame(now) {
   acc += Math.min(100, now - last);
   while (acc >= 1000 / 60 && n < 4) { step(); acc -= 1000 / 60; n++; }
-  ctx.setTransform(2, 0, 0, 2, 0, 0);   // tudo é desenhado em 320×180 lógicos
+  prepareFrame();   // tudo é desenhado em 320×180 lógicos, na densidade da tela
   scene.draw();
   raf = requestAnimationFrame(frame);
 }
@@ -48,6 +48,25 @@ function step() { tick++; scene.update(); pressedQ.clear(); }
 
 - A lógica roda sempre a **60 passos por segundo**, seja qual for a taxa do monitor, com no máximo 4 passos de recuperação por quadro.
 - `pressedQ` guarda as teclas que desceram desde o último passo: é assim que o jogo detecta "acabou de apertar".
+
+### Fluidez e desempenho
+
+- Em telas de ~60 Hz cada quadro vale exatamente um passo, sem pular nem repetir. Em telas mais rápidas, `blend` diz onde o quadro cai entre os dois últimos passos e a luta interpola posições e câmera.
+- Se os quadros atrasam por algum tempo, a densidade do canvas cai para 75% e depois 50% (`setQuality`); se isso não ajudar, volta e não tenta mais. Engasgos isolados e cenas com `loading` (abertura e VS) não contam.
+- `layer()` guarda como imagem pronta o que não muda (textos, molduras do HUD). `bakeStage()` reamostra os cenários uma vez para a resolução da tela.
+- As poses e os efeitos são preparados aos poucos na tela de VS e na abertura do round (`warm`).
+
+### Por que não Phaser
+
+Medido em 22/12/2026 com o Phaser 4.3.0 (WebGL). Os mesmos 240 quadros de uma luta (cerca de 25 imagens e 284 retângulos cada) foram gravados do motor e redesenhados em Canvas 2D puro e no Phaser. O motor completo roda a luta de verdade, com lógica e IA. Chromium headless, sem limite de quadros quando há GPU:
+
+| Cenário | Motor completo | Só desenho, Canvas 2D | Só desenho, Phaser |
+|---------|----------------|-----------------------|--------------------|
+| GPU, 1920×1080 | 2.051 fps | 1.941 fps | 3.778 fps |
+| GPU, CPU 4× mais lenta | 557 fps | 648 fps | 1.019 fps |
+| Sem GPU, 1280×720 (limite de 60) | 60 fps | 60 fps | 9 fps |
+
+O Phaser desenha de 1,6 a 1,9 vez mais rápido com GPU, mas o jogo precisa de 60 fps e já tem folga de 9 vezes no pior caso com GPU. Sem aceleração, o WebGL emulado fica injogável. A troca ainda somaria 1,5 MB de JavaScript (408 KB com gzip) e exigiria reescrever cenas, texto, HUD e testes headless. Clipes, textos e traços ficaram fora da gravação, e não houve medida em celular. Vale reavaliar se o jogo passar a usar shaders, luz dinâmica ou milhares de partículas.
 
 ## Cenas
 

@@ -6,18 +6,18 @@ Código: [`src/game/characters/`](../../src/game/characters), um arquivo por lut
 
 ## Atributos
 
-Os atributos são multiplicadores: **VEL** é a velocidade de caminhada em px/frame; **FOR**, **DEF** e **ALC** multiplicam o dano causado, dividem o dano recebido e esticam o alcance dos golpes. Cada nível de XP soma **+2,5%** de força e de defesa.
+Os atributos são multiplicadores: **VEL** é a velocidade de caminhada em px/frame; **FOR**, **DEF** e **ALC** multiplicam o dano causado, dividem o dano recebido e esticam o alcance dos golpes. Cada nível de XP soma **+2,5%** de força e de defesa. FOR e DEF foram ajustadas em milhares de lutas CPU × CPU: nas dificuldades normal e difícil, cada lutador vence entre 44% e 59% delas.
 
 | Lutador | VEL | FOR | DEF | ALC | Especial | Casa |
 |---------|-----|-----|-----|-----|----------|------|
 | <img src="../../assets/readme/chars/tralalero.png" width="72" alt=""> **Tralalero Tralala** | 1,7 | 1,0 | 1,0 | 1,0 | ONDA TRALALA | Spiaggia |
-| <img src="../../assets/readme/chars/tung.png" width="72" alt=""> **Tung Tung Tung Sahur** | 1,5 | 1,15 | 0,95 | 1,25 | TACO SAHUR | Villaggio |
-| <img src="../../assets/readme/chars/bombardiro.png" width="72" alt=""> **Bombardiro Crocodilo** | 1,3 | 1,2 | 1,1 | 1,1 | BOMBA | Cielo |
-| <img src="../../assets/readme/chars/ballerina.png" width="72" alt=""> **Ballerina Cappuccina** | 2,0 | 0,85 | 0,9 | 1,0 | PIRUETA | Teatro |
-| <img src="../../assets/readme/chars/patapim.png" width="72" alt=""> **Brr Brr Patapim** | 1,4 | 1,1 | 1,05 | 1,15 | TERREMOTO | Giungla |
-| <img src="../../assets/readme/chars/chimp.png" width="72" alt=""> **Chimpanzini Bananini** | 1,9 | 0,9 | 0,95 | 0,9 | BANANARANGUE | Piantagione |
-| <img src="../../assets/readme/chars/assassino.png" width="72" alt=""> **Cappuccino Assassino** | 1,9 | 1,0 | 0,9 | 1,15 | TELEPORTE | Caffè |
-| <img src="../../assets/readme/chars/lirili.png" width="72" alt=""> **Lirilì Larilà** | 1,2 | 1,2 | 1,2 | 1,1 | RELÓGIO | Deserto |
+| <img src="../../assets/readme/chars/tung.png" width="72" alt=""> **Tung Tung Tung Sahur** | 1,5 | 1,2 | 0,97 | 1,25 | TACO SAHUR | Villaggio |
+| <img src="../../assets/readme/chars/bombardiro.png" width="72" alt=""> **Bombardiro Crocodilo** | 1,3 | 1,07 | 0,92 | 1,1 | BOMBA | Cielo |
+| <img src="../../assets/readme/chars/ballerina.png" width="72" alt=""> **Ballerina Cappuccina** | 2,0 | 1,16 | 0,94 | 1,0 | PIRUETA | Teatro |
+| <img src="../../assets/readme/chars/patapim.png" width="72" alt=""> **Brr Brr Patapim** | 1,4 | 0,95 | 1,04 | 1,15 | TERREMOTO | Giungla |
+| <img src="../../assets/readme/chars/chimp.png" width="72" alt=""> **Chimpanzini Bananini** | 1,9 | 1,05 | 1,0 | 0,9 | BANANARANGUE | Piantagione |
+| <img src="../../assets/readme/chars/assassino.png" width="72" alt=""> **Cappuccino Assassino** | 1,9 | 1,15 | 0,93 | 1,15 | TELEPORTE | Caffè |
+| <img src="../../assets/readme/chars/lirili.png" width="72" alt=""> **Lirilì Larilà** | 1,2 | 0,93 | 1,1 | 1,1 | RELÓGIO | Deserto |
 | <img src="../../assets/readme/chars/saturnita.png" width="72" alt=""> **La Vacca Saturno Saturnita** (chefe) | 1,35 | 1,3 | 1,45 | 1,3 | ANEL CÓSMICO | Saturno |
 
 ## Fichas
@@ -38,12 +38,12 @@ Crocodilo-avião, piloto mais temido da Itália. Lento e forte, controla espaço
 - **Bordão:** *"Missione compiuta. Bombardiro vola via!"*
 
 ### Ballerina Cappuccina
-Bailarina com cabeça de xícara de cappuccino. A mais rápida do elenco, mas frágil.
+Bailarina com cabeça de xícara de cappuccino. A mais rápida do elenco; bate forte, mas aguenta pouco.
 - **Especial:** pirueta que avança dando vários acertos. **Super:** até 6 acertos.
 - **Bordão:** *"Un passo di danza e sei a terra. Che eleganza!"*
 
 ### Brr Brr Patapim
-Guardião da floresta com pés enormes e nariz comprido. Resistente e com alcance.
+Guardião da floresta com pés enormes e nariz comprido. Aguenta bem os golpes e tem alcance.
 - **Especial:** terremoto que corre pelo chão e precisa ser defendido **agachado**.
 - **Bordão:** *"Brr brr patapim! La foresta ha parlato."*
 
@@ -58,7 +58,7 @@ Copo de café ninja com duas katanas. Não fala quase nada.
 - **Bordão:** *"Silenzioso come la schiuma. Letale come un espresso."*
 
 ### Lirilì Larilà
-Elefante-cacto de sandálias que controla o tempo. O mais lento, mas o mais resistente do elenco.
+Elefante-cacto de sandálias que controla o tempo. O mais lento e o mais resistente do elenco.
 - **Especial:** relógio lento que **congela** o rival, abrindo espaço para um combo.
 - **Bordão:** *"Il tempo e mio. Tu sei solo in ritardo."*
 
@@ -67,6 +67,22 @@ Vaca cósmica com o corpo de Saturno, dona do ALGORITMO. Não é jogável.
 - **Especial:** anel cósmico. **Super:** chuva de três meteoros em cima do rival.
 - No modo história, luta com IA no nível difícil e com nível de personagem 2, 5 ou 8 (conforme a dificuldade).
 - **Fala:** *"Muuu... Isto não acabou. O algoritmo sempre volta."*
+
+## Especiais por direção e combos próprios
+
+S = Soco, C = Chute. O especial sem direção é o clássico de cada ficha acima.
+
+| Lutador | → Avanço | ← Recuo | ↑ Ascendente | ↓ Baixo | No ar | Combos próprios |
+|---------|----------|---------|--------------|---------|-------|-----------------|
+| Tralalero | Mordida Turbo | Maré Baixa (onda lenta) | Salto do Tubarão | Surfe Rasteiro | Mergulho Azul | S S C · S C →S |
+| Tung | Home Run | Não Respondeu? (contra-ataque) | Despertador | Varre Sahur | Bate-Estaca | S S →S · ↓S S ←C |
+| Bombardiro | Voo Rasante | Campo Minado (mina) | Decolagem | Pouso de Barriga | Bombardeio | S C →C · ↓S ↓S C |
+| Ballerina | Grand Jeté | Reverenza (contra-ataque) | Fouetté | Plié Cortante | Chuva de Espuma | S C →C · ↓S S C |
+| Patapim | Abraccio (agarrão) | Raiz Surpresa (sai sob o rival) | Galhada | Pisão | Queda da Árvore | S ←S →S · ↓S C ←C |
+| Chimpanzini | Cambalhota | Casca no Chão (armadilha) | Cipó | Escorregão | Banana Bomba | S S S · S C ←C |
+| Assassino | Corte Relâmpago | Sombra (contra-ataque) | Lua Crescente | Corta-Tornozelo | Lâmina Cadente | S S ←S · ↓S C →S |
+| Lirilì | Trombada | Rebobinar (volta no tempo) | Espinho do Meio-Dia | Areia Rasa | Meio-Dia em Ponto | S ←S C · ↓S C →C |
+| Bri Bri | Carga da Legião | Escudo Espelho (reflete projéteis) | Asa da Liberdade | Rasteira Romana | Justiça do Alto | S C →S · S S C |
 
 ## Personalidade e voz
 

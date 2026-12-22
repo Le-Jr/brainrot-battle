@@ -118,7 +118,9 @@ Fichas completas, falas e rivalidades em [docs/jogo/05-personagens.md](docs/jogo
 
 ### 🥊 Combate de arcade
 - **Dash** com dois toques para frente ou para trás
-- Golpes **direcionais**: soco/chute ascendente, agachado e especial normal / ascendente / baixo
+- **17 golpes normais** conforme a direção, no chão, no ar e no dash
+- **Seis especiais por lutador** (neutro, → ← ↑ ↓ e no ar) e dois combos próprios cada
+- **Impacto** com armadura, **Caos Cancel**, defesa perfeita, contra-golpes e quique na parede e no chão
 - Correntes, **cancelamento em especial**, uppercut com comando **→ ↓ ↘**, agarrão
 - **EX** (meia barra) e **Super** com tela de corte
 - Juggle, escalonamento de dano, hit-stop e tremor de tela
@@ -204,12 +206,17 @@ Aperte **Enter** (ou toque na tela) para começar: o navegador só libera o som 
 | Avanço / recuo rápido | Dois toques para frente / para trás |
 | Ascendente (soco / chute) | `↑` + Soco / Chute, juntos |
 | Soco agachado / rasteira | `↓` + Soco / Chute |
-| Especial normal / ascendente / baixo | Especial / `↑` + Especial / `↓` + Especial |
-| Soco forte (alto) | `→` + Soco |
+| Soco forte (alto) / chute forte | `→` + Soco / Chute |
+| Gancho / machado (alto) | `←` + Soco / Chute |
+| Golpes aéreos | Soco / Chute, `↑` + Chute, `↓` + Soco, `↓` + Chute |
+| Seis especiais | Especial sozinho, com `→` `←` `↑` `↓` ou no ar |
+| Impacto (¼ barra) | Soco + Chute |
+| Caos Cancel (½ barra) | Soco + Chute logo após encostar |
 | Rasteira (baixo) | `↓` + Chute |
 | Uppercut (lança para juggle) | `→` `↓` `↘` + Soco |
 | Agarrão | Perto + `→` + Chute |
-| Especial EX (½ barra) | `↓` `↘` `→` + Especial |
+| Escapar do agarrão | `→` ou `←` + Chute assim que for agarrado |
+| Especial EX (½ barra) | `↓` `↘` `→` (ou `↓` `↙` `←`) + Especial |
 | Super (barra cheia) | Especial |
 | Corrente | Soco → soco / chute / forte · acerto → especial cancela |
 | Defesa | Segure para trás (agachado contra golpes baixos) |
@@ -219,7 +226,7 @@ Mais detalhes em [docs/jogo/03-controles-e-comandos.md](docs/jogo/03-controles-e
 
 ## 🛠️ Desenvolvimento
 
-> Requer **Node.js 20.9+**. Os testes de áudio usam **FFmpeg e ffprobe**; renderizar a trilha exige também **Chromium** e FFmpeg com `libvorbis`. O pipeline atual de sprites usa Node.js; somente o pipeline legado requer Python com `pillow`, `numpy` e `scipy`.
+> Requer **Node.js 20.9+**. Os testes de áudio usam **FFmpeg e ffprobe**; renderizar a trilha exige também **Chromium** e FFmpeg com `libvorbis`. O pipeline atual de sprites usa Node.js; as poses extras (`sprites:moves`) usam Python com `pillow` e `numpy`, e o pipeline legado também `scipy`.
 
 | Comando | O que faz |
 |---------|-----------|
@@ -232,6 +239,7 @@ Mais detalhes em [docs/jogo/03-controles-e-comandos.md](docs/jogo/03-controles-e
 | `npm run test:snapshot:update` | Aceita uma mudança visual intencional |
 | `npm run readme:art` | Regera as imagens deste README com o próprio motor |
 | `npm run sprites` | 19 poses por personagem → atlas em `public/atlases/` |
+| `npm run sprites:moves` | Rasteira, golpes aéreos e quedas → `public/atlases/<id>-moves.png` |
 | `npm run sprites:projectiles` | Empacota os oito artefatos com três fases cada |
 | `npm run sprites:bonus` | Empacota os estados de dano dos carros e as expressões do papagaio e do Elon |
 | `npm run sprites:finale` · `stages:art` | Processa a arte do final e dos cenários/mapa |

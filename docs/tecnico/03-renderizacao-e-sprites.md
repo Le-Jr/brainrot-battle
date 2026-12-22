@@ -16,7 +16,16 @@ Os nove personagens usam **19 quadros próprios** por personagem: idle; caminhad
 
 `npm run sprites` usa `tools/process-sprite-art.js`: normaliza a escala a partir do atlas anterior, aplica alfa binário e uma paleta compartilhada de 64 cores e monta células de 256×208 com pivô fixo nos pés. A folha de revisão usa grade 5×4; o jogo lê o atlas horizontal e os nomes em `atlas-animations.js`. Os primeiros 12 índices continuam compatíveis com a organização anterior.
 
-No motor, os quadros de caminhada seguem contato → compressão → passagem → subida. Socos e chutes seguem a fase real do golpe, incluindo a recuperação. O especial troca de preparação para liberação no quadro em que cada personagem dispara ou inicia o golpe. Ataques aéreos e baixos ainda derivam dos novos quadros de ataque com transformações; quedas usam a reação de acerto com rotação. O agachamento neutro é um desenho próprio.
+No motor, os quadros de caminhada seguem contato → compressão → passagem → subida. Socos e chutes seguem a fase real do golpe, incluindo a recuperação. O especial troca de preparação para liberação no quadro em que cada personagem dispara ou inicia o golpe. O agachamento neutro é um desenho próprio.
+
+### Rasteira, golpes aéreos e quedas
+
+Cada lutador (e o chefe final e o Bribri) tem mais **13 poses** em `public/atlases/<id>-moves.png`: soco baixo, rasteira, soco e chute aéreos, mergulho, cortada, chute giratório, queda em cinco fases e caído de costas. [`sprites/moves-art.js`](../../src/game/sprites/moves-art.js) escolhe a pose; sem a folha, o motor volta a improvisar com as poses do atlas principal.
+
+`npm run sprites:moves` as gera com [`tools/sprite_poses/`](../../tools/sprite_poses/). Os quadros não saem de um gerador de imagem nem são pintados do zero: tronco, pernas e braços são recortados nas juntas dos quadros já aprovados, recolocados e girados um a um com RotSprite. Só a borda aberta pelo corte ganha contorno novo, e tudo volta para a paleta do personagem. `upright.py` cuida de quem luta em pé; `horizontal.py`, de Tralalero, Bombardiro, Saturnita e do chefe.
+
+- Mudar um polígono muda o alcance do golpe (veja [Hitboxes](#hitboxes-medidas-dos-pixels)): rode os testes e confira o equilíbrio.
+- Referências de animação: [socos e chutes](https://www.slynyrd.com/blog/2024/11/25/pixelblog-53-punches-and-kicks) e [ataques corpo a corpo](https://www.slynyrd.com/blog/2018/9/8/pixelblog-9-melee-attacks), do Slynyrd, e as [dicas da equipe de *Skullgirls*](https://80.lv/articles/tips-on-making-fluid-and-powerful-animations).
 
 Os oito tipos de projéteis/efeitos usam três quadros cada: onda, bomba, explosão, banana, relógio, anel, meteoro e terremoto. `npm run sprites:projectiles` empacota esses arquivos; o carregamento ocorre junto aos personagens. Caso uma imagem falhe, o desenho procedural continua disponível. A troca é visual: trajetórias, dano, velocidades e quadros de disparo permanecem definidos pelo combate.
 
@@ -75,10 +84,13 @@ Antes das folhas de sprite existirem, todos os personagens eram desenhados em c�
 
 ## Efeitos em cima dos sprites
 
-- **Smear:** três rastros brancos atrás da ponta do membro durante os frames ativos.
+- **Arcos e faíscas:** [`fx/impact.js`](../../src/game/fx/impact.js) pinta cada quadro uma vez, em pixel art, e depois só copia.
+- **Movimento:** [`sprites/motion.js`](../../src/game/sprites/motion.js) soma preparação, investida, recuo e inclinação às poses, sempre com movimentos e rotações rígidos. Nas trocas de pose, a anterior some em três quadros.
+- **Luz:** `relight()` em [`sprites/compose.js`](../../src/game/sprites/compose.js) clareia as bordas de cima e escurece os pés ao carregar o atlas.
+- **Flash de impacto:** `dye()` pinta o recorte já pronto do sprite; nada é medido ou ampliado no quadro do golpe.
 - **Rastros:** imagens fantasmas na investida do Tung, no corte do Assassino, na pirueta e no uppercut.
 - **Sombra:** uma elipse do tamanho do corpo, que diminui com a altura do pulo.
-- **Tela de corte do Super:** a pose de especial em 2× numa faixa da cor do personagem.
+- **Tela de corte do Super:** close do rosto (`faceOf()`, em [`ui/portrait.js`](../../src/game/ui/portrait.js)) numa faixa da cor do personagem.
 - **Invencibilidade:** o lutador pisca semitransparente depois de levantar.
 
 ## Hitboxes medidas dos pixels
