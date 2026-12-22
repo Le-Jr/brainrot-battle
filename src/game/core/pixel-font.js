@@ -104,6 +104,9 @@ function glyphImage(character, color) {
   cache.set(key, c);
   return c;
 }
+/** Characters of `text` the bitmap font cannot draw (they come out as "?"). */
+export const missingGlyphs = (text) =>
+  Array.from(text.toUpperCase()).filter((c) => !GLYPHS[c.normalize('NFD')[0]]);
 export function pixelText(g, text, x, y, size, color, align, shadow) {
   const chars = Array.from(text.toUpperCase());
   const width = chars.length * size;

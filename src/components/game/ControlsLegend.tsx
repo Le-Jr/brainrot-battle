@@ -48,18 +48,22 @@ const CARDS: { title: string; accent?: 'p2'; rows: Row[] }[] = [
         </>,
         'Dash: avanço rápido / recuo rápido',
       ],
-      [<>{m('↑')}+Soco / Chute</>, 'Golpe ascendente (aperte junto)'],
-      [<>{m('↓')}+Soco / Chute</>, 'Golpe agachado / rasteira'],
       [
         <>
-          Esp. / {m('↑')}+Esp. / {m('↓')}+Esp.
+          {m('→')} {m('←')} {m('↑')} {m('↓')}+Soco / Chute
         </>,
-        'Especial normal / ascendente / baixo',
+        'Cada direção é um golpe diferente, no chão e no ar',
       ],
-      [<>{m('→')}+Soco</>, 'Soco forte (defenda em pé)'],
-      [<>{m('→', '↓', '↘')}+Soco</>, 'Uppercut: lança o rival para um juggle'],
-      [<>Perto {m('→')}+Chute</>, 'Agarrão'],
+      [
+        <>
+          {m('→')} {m('←')} {m('↑')} {m('↓')}+Esp.
+        </>,
+        'Seis especiais por lutador (o sexto sai no ar)',
+      ],
+      [<>{m('→', '↓', '↘')}+Soco</>, 'Uppercut: lança o rival para um combo aéreo'],
+      [<>Perto {m('→')}+Chute</>, 'Agarrão (repita na hora para escapar de um)'],
       [<>{m('↓', '↘', '→')}+Esp.</>, 'Especial EX (meia barra)'],
+      ['Soco+Chute', 'Impacto com armadura (¼ de barra); após acertar, Caos Cancel (½ barra)'],
       [
         'Corrente',
         <>
@@ -67,6 +71,7 @@ const CARDS: { title: string; accent?: 'p2'; rows: Row[] }[] = [
           <span className={styles.arrow}>→</span> especial cancela
         </>,
       ],
+      ['Lista completa', 'No jogo: COMANDOS, ou Pausa e GOLPES'],
       ['Treino', <>{k('Tab')} mostra as hitboxes</>],
     ],
   },

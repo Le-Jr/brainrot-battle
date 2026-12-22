@@ -5,6 +5,14 @@ import { FONT, W, H } from '../config.js';
 /** Display-resolution canvas; all gameplay coordinates remain in logical space. */
 let cv = null,
   ctx = null;
+/** Render budget chosen by the frame-time governor in scene.js (1 = native density). */
+let quality = 1,
+  applyResolution = null;
+function setQuality(value) {
+  if (value === quality) return;
+  quality = value;
+  applyResolution?.();
+}
 function initCanvas(canvas) {
   cv = canvas;
   ctx = canvas.getContext('2d');
@@ -19,7 +27,7 @@ function watchCanvasResolution(canvas) {
     const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
     const limit = touch ? 1280 : 3840;
     const pixels = Math.min(limit, Math.max(640, Math.ceil(width * (globalThis.devicePixelRatio || 1))));
-    const targetWidth = Math.ceil(pixels / 16) * 16;
+    const targetWidth = Math.ceil(Math.max(640, pixels * quality) / 16) * 16;
     const targetHeight = (targetWidth * H) / W;
     if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
       canvas.width = targetWidth;
@@ -29,19 +37,77 @@ function watchCanvasResolution(canvas) {
   const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
   observer?.observe(canvas);
   globalThis.addEventListener?.('resize', resize);
+  applyResolution = resize;
   resize();
   return () => {
+    if (applyResolution === resize) applyResolution = null;
     observer?.disconnect();
     globalThis.removeEventListener?.('resize', resize);
   };
 }
 function prepareFrame() {
   const scale = cv.width / W;
+  if (scale !== layerScale) {
+    clearLayers();
+    layerScale = scale;
+  }
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.imageSmoothingEnabled = cv.width > 640;
   ctx.imageSmoothingQuality = 'high';
   ctx.globalAlpha = 1;
 }
+/** Round a logical coordinate to the nearest physical pixel: sub-pixel motion without blurry edges. */
+const snap = (v) => {
+  const scale = cv.width / W;
+  return Math.round(v * scale) / scale;
+};
+
+/*
+ * Raster cache. Most of the frame time is spent filling pixels, not running JavaScript, so anything that looks
+ * the same for many frames (outlined text, HUD frames) is painted once at display resolution and copied after that.
+ * An image is only stored the second time it is requested: text that changes every frame never fills the cache.
+ */
+const LAYER_LIMIT = 320;
+const layers = new Map(),
+  seen = new Set();
+let layerScale = 0;
+function clearLayers() {
+  layers.clear();
+  seen.clear();
+}
+/** Paint `paint()` into the logical box (x, y, w, h) through the cache. `key` must describe everything it draws. */
+function layer(key, x, y, w, h, paint) {
+  const scale = cv.width / W,
+    m = ctx.getTransform();
+  // Zoomed or rotated text is drawn directly, so it stays sharp.
+  if (scale !== layerScale || Math.abs(m.a - scale) > 1e-6 || m.b) return paint();
+  const left = Math.floor(x * scale),
+    top = Math.floor(y * scale),
+    id = key + '|' + (x * scale - left).toFixed(2) + '|' + (y * scale - top).toFixed(2);
+  let c = layers.get(id);
+  if (!c) {
+    if (!seen.has(id)) {
+      if (seen.size > 1200) seen.clear();
+      seen.add(id);
+      return paint();
+    }
+    c = mk(Math.ceil(w * scale) + 1, Math.ceil(h * scale) + 1);
+    const main = ctx,
+      g = c.getContext('2d');
+    g.setTransform(scale, 0, 0, scale, -left, -top);
+    g.imageSmoothingEnabled = main.imageSmoothingEnabled;
+    ctx = g;
+    try {
+      paint();
+    } finally {
+      ctx = main;
+    }
+    if (layers.size >= LAYER_LIMIT) layers.delete(layers.keys().next().value);
+  } else layers.delete(id);
+  layers.set(id, c); // most recently used last
+  ctx.drawImage(c, left / scale, top / scale, c.width / scale, c.height / scale);
+}
+
 function mk(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -128,17 +194,33 @@ function drawMarks(marks, n, x, y, size, align, col, o) {
 }
 
 function txt(s, x, y, size = 8, col = '#ffffff', align = 'left', ol = '#120a1c') {
+  s = String(s);
   if (size <= 7 && typeof col === 'string' && cv.width <= 640) {
     pixelText(ctx, s, Math.round(x), Math.round(y), size, col, align, ol);
     return;
   }
+  x = Math.round(x);
+  y = Math.round(y);
+  // Gradients are absolute, so the cache key stores where the text sits inside them.
+  const paint = typeof col === 'string' ? col : col.id && col.id + '@' + (y - col.top);
+  if (!paint) return drawText(s, x, y, size, col, align, ol);
+  const w = s.length * size,
+    left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  layer(
+    't' + s + '|' + size + '|' + paint + '|' + align + '|' + ol,
+    left - 4,
+    y - size / 2 - 3,
+    w + 9,
+    size * 1.5 + 8,
+    () => drawText(s, x, y, size, col, align, ol),
+  );
+}
+function drawText(s, x, y, size, col, align, ol) {
   const acc = splitAccents(s);
   if (acc) s = acc.plain;
   ctx.font = size + 'px ' + FONT;
   ctx.textAlign = align;
   ctx.textBaseline = 'top';
-  x = Math.round(x);
-  y = Math.round(y);
   if (ol) {
     ctx.fillStyle = ol;
     const o = size >= 16 ? 2 : 1;
@@ -162,9 +244,19 @@ function txt(s, x, y, size = 8, col = '#ffffff', align = 'left', ol = '#120a1c')
   ctx.fillText(s, x, y);
   if (acc) drawMarks(acc.marks, s.length, x, y, size, align, col, 0);
 }
+const gradients = new Map();
+/** Vertical gradient from y to y + h. Gradients are immutable once built, so equal requests share one object. */
 function vgrad(y, h, stops) {
-  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  const shape = h + ':' + stops.join(),
+    key = y + ':' + shape;
+  let g = gradients.get(key);
+  if (g) return g;
+  g = ctx.createLinearGradient(0, y, 0, y + h);
   stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c));
+  g.id = shape;
+  g.top = y;
+  if (gradients.size > 400) gradients.clear();
+  gradients.set(key, g);
   return g;
 }
 function wrapTxt(s, n) {
@@ -182,4 +274,22 @@ function wrapTxt(s, n) {
 }
 const wrap = wrapTxt;
 
-export { R, ctx, cv, fe, initCanvas, mk, prepareFrame, watchCanvasResolution, txt, vgrad, wrap, wrapTxt };
+export {
+  R,
+  clearLayers,
+  ctx,
+  cv,
+  fe,
+  initCanvas,
+  layer,
+  mk,
+  prepareFrame,
+  quality,
+  setQuality,
+  snap,
+  txt,
+  vgrad,
+  watchCanvasResolution,
+  wrap,
+  wrapTxt,
+};

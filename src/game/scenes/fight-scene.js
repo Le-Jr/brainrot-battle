@@ -1,4 +1,3 @@
-import { UI, panel, menuRow, screenFooter, fitLabel, paragraph } from '../ui/theme.js';
 /* Wraps a Fight with the pause menu (continue, restart, quit with confirmation) and the hitbox toggle. */
 import { AU } from '../audio/synth.js';
 import { VO } from '../audio/voice.js';
@@ -7,14 +6,24 @@ import { ctx, txt } from '../core/canvas.js';
 
 import { CONFIRM, START, anyPressed, menuPad } from '../core/input.js';
 import { go } from '../core/scene.js';
-import { sprite } from '../sprites/sprite.js';
+import { sprite, warm } from '../sprites/sprite.js';
 import { DEBUG } from '../state.js';
-
+import { drawMoveList } from '../ui/movelist.js';
 import { fitShot, headShot } from '../ui/portrait.js';
+import {
+  UI,
+  fitLabel,
+  menuRow,
+  panel,
+  paragraph,
+  screenBackdrop,
+  screenFooter,
+  screenHeader,
+} from '../ui/theme.js';
 import { Title } from './title.js';
 import { audioItems, adjustAudio } from '../audio/controls.js';
 
-const OPTIONS = ['CONTINUAR', 'REINICIAR LUTA', 'ÁUDIO', 'HITBOXES', 'SAIR PARA O MENU'];
+const OPTIONS = ['CONTINUAR', 'GOLPES', 'REINICIAR LUTA', 'ÁUDIO', 'HITBOXES', 'SAIR PARA O MENU'];
 const ease = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 
 /** Music volume, lowered while paused. */
@@ -44,6 +53,7 @@ function FightScene(F, onDone) {
       this.pt = 0;
       this.confirm = false;
       this.audio = false;
+      this.list = false;
       this.out = 0;
     },
     open() {
@@ -52,6 +62,7 @@ function FightScene(F, onDone) {
       this.pt = 0;
       this.confirm = false;
       this.audio = false;
+      this.list = false;
       AU.sfx('wipe');
       duck(true);
     },
@@ -64,6 +75,7 @@ function FightScene(F, onDone) {
       if (this.pause) return this.updatePause();
       if (F.phase !== 'end' && anyPressed(START)) return this.open();
       F.update();
+      if (F.pending?.length && (F.phase !== 'fight' || F.tick % 6 === 0)) warm(F.pending, 4);
       if (F.done !== undefined) {
         this.out++;
         if (this.out === 21) onDone(F);
@@ -73,6 +85,15 @@ function FightScene(F, onDone) {
       this.pt++;
       if (this.pt < 6) return;
       const p = menuPad();
+      if (this.list !== false) {
+        // both fighters of this match, except the bonus car
+        if ((p.pleft || p.pright) && !F.f[1].isCar) {
+          this.list ^= 1;
+          AU.sfx('blip');
+        }
+        if (anyPressed(['Escape', 'Backspace']) || anyPressed(CONFIRM)) this.list = false;
+        return;
+      }
       if (this.audio) {
         if (p.pup) this.am = (this.am + 3) % 4;
         if (p.pdown) this.am = (this.am + 1) % 4;
@@ -119,6 +140,7 @@ function FightScene(F, onDone) {
         AU.sfx('ok');
         const o = OPTIONS[this.pm];
         if (o === 'CONTINUAR') this.close();
+        else if (o === 'GOLPES') this.list = 0;
         else if (o === 'REINICIAR LUTA') {
           restart(F);
           this.out = 0;
@@ -139,13 +161,19 @@ function FightScene(F, onDone) {
     },
     /** Dimmed fight, a framed panel with the matchup, the options as slanted plates and the controls hint. */
     drawPause() {
+      if (this.list !== false) {
+        screenBackdrop(this.pt);
+        screenHeader('GOLPES', (this.list ? '2' : '1') + 'P');
+        drawMoveList(F.f[this.list].ch, 36, this.pt);
+        return screenFooter(F.f[1].isCar ? '' : '←→ OUTRO LUTADOR', 'ENTER / ESC VOLTAR');
+      }
       const k = ease(this.pt / 8),
         [a, b] = F.f;
       ctx.fillStyle = 'rgba(5,8,18,.8)';
       ctx.fillRect(0, 0, W, H);
       ctx.save();
       ctx.globalAlpha = k;
-      panel(40, 20, 240, 144, UI.gold);
+      panel(40, 18, 240, 146, UI.gold);
       txt(this.audio ? 'ÁUDIO' : 'PAUSA', 52, 30, 12, UI.white);
       txt('ROUND ' + String(F.round).padStart(2, '0'), 268, 40, 6, UI.gold, 'right', null);
       const chip = (f, x, flip) => {
@@ -179,10 +207,10 @@ function FightScene(F, onDone) {
           menuRow(
             name === 'HITBOXES' ? 'HITBOXES: ' + (DEBUG.showBox ? 'SIM' : 'NÃO') : name,
             52,
-            80 + i * 16,
+            78 + i * 14,
             216,
             this.pm === i,
-            { height: 14 },
+            { height: 13 },
           ),
         );
       ctx.restore();

@@ -1,4 +1,19 @@
+import assert from 'node:assert/strict';
 import { T } from './harness.js';
+import { PLAYABLE } from '../src/game/characters/roster.js';
+import { COMBOS } from '../src/game/combat/constants.js';
+import { MOVES } from '../src/game/combat/moves.js';
+import { missingGlyphs } from '../src/game/core/pixel-font.js';
+import { BASICS, SYSTEMS } from '../src/game/scenes/moves.js';
+
+// Small screens draw labels with the bitmap font: every move name and command must exist in it.
+for (const text of [
+  ...[...BASICS, ...SYSTEMS].flat(),
+  ...Object.values(MOVES).flatMap((set) => Object.values(set).map((m) => m.name)),
+  ...Object.values(COMBOS).flatMap((list) => list.map((c) => c.name)),
+  ...[...PLAYABLE, T.BOSS].flatMap((c) => [c.name, c.short, c.spName].flat()),
+])
+  assert.deepEqual(missingGlyphs(text), [], text);
 const w = (s, n) => {
   const out = [];
   let line = '';

@@ -1,6 +1,6 @@
 /* Scene manager (go/step) and the fixed-timestep render loop. */
 import { VO } from '../audio/voice.js';
-import { prepareFrame } from './canvas.js';
+import { cv, prepareFrame, quality, setQuality } from './canvas.js';
 import { pressedQ } from './input.js';
 
 let inspector = null;
@@ -29,20 +29,55 @@ function step() {
   pressedQ.clear();
 }
 
-/* Fixed 60 Hz logic step with an accumulator (max 4 catch-up steps); rendering on requestAnimationFrame. */
+/*
+ * Fixed 60 Hz logic step with an accumulator (max 4 catch-up steps); rendering on requestAnimationFrame.
+ * On ~60 Hz screens each refresh runs exactly one step (timer jitter no longer skips or doubles a frame);
+ * on faster screens `blend` tells the scenes how far between the last two steps this frame falls.
+ */
+const STEP = 1000 / 60;
 let acc = 0,
   last = 0,
-  raf = 0;
+  raf = 0,
+  refresh = STEP,
+  blend = 1;
+
+/* Frame-time governor: when the device cannot keep up, lower the backbuffer density instead of the frame rate. */
+const LEVELS = [1, 0.75, 0.5];
+const governor = { sum: 0, n: 0, before: 0, locked: false };
+/** `dt` is the unclamped frame time. Hitches and loading scenes say nothing about the drawing speed. */
+function govern(dt) {
+  if (governor.locked || dt >= 100 || scene?.loading) return;
+  governor.sum += dt;
+  if (++governor.n < 90) return;
+  const avg = governor.sum / governor.n;
+  governor.sum = governor.n = 0;
+  const level = LEVELS.indexOf(quality);
+  if (governor.before && avg > governor.before * 0.9) {
+    // Fewer pixels did not help (a 30 Hz screen, a busy CPU): give the sharp image back and stop trying.
+    setQuality(LEVELS[Math.max(0, level - 1)]);
+    governor.locked = true;
+  } else if (avg > 21 && level < LEVELS.length - 1 && cv.width > 640) {
+    governor.before = avg;
+    setQuality(LEVELS[level + 1]);
+  } else governor.before = 0;
+}
+
 function frame(now) {
-  acc += Math.min(100, now - last);
+  const elapsed = Math.max(0, now - last),
+    dt = Math.min(100, elapsed);
   last = now;
+  refresh += (Math.min(50, dt) - refresh) * 0.05;
+  acc += Math.abs(dt - STEP) < 3 ? STEP : dt;
   let n = 0;
-  while (acc >= 1000 / 60 && n < 4) {
+  // The epsilon keeps float rounding from postponing a due step to the next refresh.
+  while (acc >= STEP - 0.01 && n < 4) {
     step();
-    acc -= 1000 / 60;
+    acc = Math.max(0, acc - STEP);
     n++;
   }
   if (n === 4) acc = 0;
+  blend = refresh < 13 ? Math.min(1, acc / STEP) : 1;
+  govern(elapsed);
   prepareFrame();
   try {
     drawScene();
@@ -62,4 +97,4 @@ function stopLoop() {
   raf = 0;
 }
 
-export { drawScene, go, scene, setInspector, startLoop, step, stopLoop, tick };
+export { blend, drawScene, go, govern, scene, setInspector, startLoop, step, stopLoop, tick };

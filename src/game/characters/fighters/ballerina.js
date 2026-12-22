@@ -10,7 +10,7 @@ const ballerina = {
   stage: 7,
   sp: 'spin',
   spName: 'PIRUETA',
-  st: { spd: 2, pow: 0.85, def: 0.9, reach: 1 },
+  st: { spd: 2, pow: 1.16, def: 0.94, reach: 1 },
   hurt: { w: 24, h: 60 },
   quote: 'Un passo di danza e sei a terra. Che eleganza!',
   shout: 'MIMIMI!',

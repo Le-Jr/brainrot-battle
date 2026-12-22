@@ -1,12 +1,78 @@
 /* Projectile drawing for every special. */
 import { projectileScale } from '../sprites/projectile-layout.js';
 import { FLOOR } from '../config.js';
-import { ctx, fe } from '../core/canvas.js';
+import { ctx, fe, snap } from '../core/canvas.js';
+import { spark } from '../fx/particles.js';
 import { drawProjectileArt } from '../sprites/projectile-art.js';
+import { AU } from '../audio/synth.js';
+
+/** Behaviour of the directional-special projectiles. Returns true when the shot is gone for this frame. */
+function updateShot(p, g) {
+  switch (p.beh) {
+    case 'mine': // tossed on the floor; arms itself, then explodes on contact or when the fuse ends
+      p.life = 150;
+      p.idle = p.t < 18;
+      p.vy = p.y < FLOOR - 5 ? p.vy + 0.25 : 0;
+      p.vx *= 0.94;
+      p.x += p.vx;
+      p.y = Math.min(FLOOR - 5, p.y + p.vy);
+      if (p.t >= p.life) {
+        p.dead = true;
+        g.explode(p);
+        return true;
+      }
+      break;
+    case 'trap':
+      p.life = 260;
+      p.idle = p.t < 14;
+      if (p.t >= p.life) p.dead = true;
+      break;
+    case 'erupt': // cracks in the floor first, then roots
+      p.idle = p.t < 26;
+      if (p.t === 26) {
+        g.shake = Math.max(g.shake, 4);
+        AU.sfx('boom');
+        spark(p.x, FLOOR - 2, ['#7a5a3a', '#5f8a35', '#a8d070'], 14, 2.6);
+      }
+      if (p.t > 44) p.dead = true;
+      break;
+    case 'fall':
+      p.vy += 0.08;
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y >= FLOOR - 4) {
+        p.dead = true;
+        if (p.type === 'banana') spark(p.x, FLOOR - 4, ['#ffd23f', '#fff3a0', '#ffffff'], 10, 2);
+        else {
+          g.explode(p);
+          return true;
+        }
+      }
+      break;
+    case 'return':
+      p.vx += p.acc;
+      p.x += p.vx;
+      if (p.t > 130 || (p.vx * p.dir < 0 && (p.x - p.o.x) * p.dir < -4)) p.dead = true;
+      break;
+  }
+  return p.dead;
+}
+function drawWarning(p, cam, tk) {
+  const w = 6 + p.t * 0.6,
+    x = snap(p.x - cam);
+  ctx.fillStyle = 'rgba(40,20,10,.55)';
+  ctx.fillRect(x - w, FLOOR - 1, w * 2, 2);
+  ctx.fillStyle = tk & 4 ? '#ffd23a' : '#a8d070';
+  for (let i = -2; i <= 2; i++) ctx.fillRect(x + i * w * 0.4, FLOOR - 2 - ((tk + i * 3) % 6), 1, 2);
+}
 
 function drawProj(p, cam, tk) {
-  const x = Math.round(p.x - cam),
-    y = Math.round(p.y),
+  if (p.t < 0) return;
+  if (p.beh === 'erupt' && p.idle) return drawWarning(p, cam, tk);
+  // traps blink when they are about to expire
+  if (p.life && p.life - p.t < 40 && tk & 4) return;
+  const x = snap(p.x - cam),
+    y = snap(p.y),
     s = projectileScale(p),
     d = p.dir || 1;
   if (drawProjectileArt(ctx, p, x, y, tk)) return;
@@ -154,4 +220,4 @@ function drawProj(p, cam, tk) {
   ctx.restore();
 }
 
-export { drawProj };
+export { drawProj, updateShot };

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { T, main } from './harness.js';
-import { prepareFrame, watchCanvasResolution } from '../src/game/core/canvas.js';
+import { prepareFrame, quality, setQuality, watchCanvasResolution } from '../src/game/core/canvas.js';
+import { go, govern } from '../src/game/core/scene.js';
 import { Intro } from '../src/game/scenes/intro.js';
 
 let resize,
@@ -58,4 +59,23 @@ for (const [name, scene] of [
   assert.equal(g.getTransform().a, 6, name + ': scene restores the render transform');
   fs.writeFileSync(`output/display/${name}-1080p.png`, main.toBuffer('image/png'));
 }
+// The quality governor reacts to sustained slowness only: never to hitches or to loading screens.
+const frames = (ms, n = 90) => {
+  for (let i = 0; i < n; i++) govern(ms);
+};
+go({ id: 'loading', loading: true });
+frames(40, 200);
+assert.equal(quality, 1, 'loading screens keep the full density');
+go({ id: 'steady' });
+for (let i = 0; i < 90; i++) govern(i % 3 ? 16.7 : 250);
+frames(16.7, 120); // completes the second window
+assert.equal(quality, 1, 'isolated hitches keep the full density');
+frames(30);
+assert.equal(quality, 0.75, 'a slow device draws fewer pixels');
+frames(17);
+assert.equal(quality, 0.75, 'and keeps what made it fast');
+setQuality(1);
+frames(33.3);
+frames(33.3);
+assert.equal(quality, 1, 'a 30 Hz screen gets its sharp image back');
 console.log('ALL OK: desktop, fullscreen, Retina, touch budget, cleanup and real 1080p scenes');

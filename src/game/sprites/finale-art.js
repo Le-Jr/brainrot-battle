@@ -1,13 +1,24 @@
 /** Authored 4x4 sheets: every attack has anticipation, contact and recovery. */
 import { artImage } from '../stages/art.js';
+import { relight } from './compose.js';
+import { drawMove, hasMove } from './moves-art.js';
 import { OX, OY } from './primitives.js';
 const layerFor = (ch) => (ch.id === 'saturnita-mega' ? 'boss' : ch.id === 'bribri' ? 'bribri' : null);
+const sheets = {};
+/** Lit sheet, prepared on first use. */
+function sheetOf(layer) {
+  const source = artImage('finale', layer);
+  if (sheets[layer]?.source === source) return sheets[layer];
+  return (sheets[layer] = { source, image: relight(source, 208) });
+}
 export function hasFinaleArt(ch) {
   const layer = layerFor(ch);
   return !!layer && !!artImage('finale', layer);
 }
 export function drawFinaleArt(g, ch, pose, frame, attack) {
-  const image = artImage('finale', layerFor(ch));
+  if (hasMove(ch.id, pose, frame, attack)) return drawMove(g, ch.id, pose, frame, attack, 1);
+  const { image } = sheetOf(layerFor(ch)),
+    moves = hasMove(ch.id, 'cpunch', 0, 1);
   const phase = attack === 1 ? 1 : attack === 0.25 ? 2 : 0;
   let cell = 0,
     dy = 0,
@@ -19,10 +30,12 @@ export function drawFinaleArt(g, ch, pose, frame, attack) {
   } else if (pose === 'crouch' || pose === 'cblock') cell = 3;
   else if (['punch', 'cpunch', 'jpunch'].includes(pose)) {
     cell = 4 + phase;
-    crouch = pose === 'cpunch';
+    if (moves && pose !== 'punch') cell = pose === 'cpunch' ? 3 : 14;
+    else crouch = pose === 'cpunch';
   } else if (['kick', 'ckick', 'jkick'].includes(pose)) {
     cell = 7 + phase;
-    crouch = pose === 'ckick';
+    if (moves && pose !== 'kick') cell = pose === 'ckick' ? 3 : 14;
+    else crouch = pose === 'ckick';
   } else if (pose === 'special') cell = attack === 1 ? 11 : 10;
   else if (pose === 'hit' || pose === 'fall') {
     cell = 12;

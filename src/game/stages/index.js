@@ -1,5 +1,6 @@
 /* Stage registry (built once at boot) and the 4-layer parallax renderer. */
-import { ctx } from '../core/canvas.js';
+import { W } from '../config.js';
+import { ctx, cv, mk, snap } from '../core/canvas.js';
 import { applyArt } from './art.js';
 import { hBeach } from './beach.js';
 import { hByd } from './byd.js';
@@ -43,16 +44,77 @@ function buildStages() {
   while (buildNextStage() < 1);
   return STAGES;
 }
+/*
+ * Upscaling four full-screen layers was the most expensive part of a frame. The layers of the stage on screen are
+ * resampled once to display resolution, without their empty rows, and then copied pixel by pixel.
+ * Above MAX_BAKED the copies would take too much memory, so those screens keep the direct draw.
+ */
+const MAX_BAKED = 2560;
+const LAYERS = ['sky', 'far', 'mid', 'floor'];
+const NONE = { stage: null, width: 0, layers: {} };
+let baked = NONE,
+  shown = null,
+  shownFor = 0;
+/** First and last painted row of a layer, in source pixels. */
+function paintedRows(img) {
+  const c = mk(img.width, img.height),
+    g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  const painted = (y) => {
+    for (let i = (y * c.width + 1) * 4 - 1, end = (y + 1) * c.width * 4; i < end; i += 4)
+      if (d[i]) return true;
+    return false;
+  };
+  let top = 0,
+    bottom = c.height - 1;
+  while (top < bottom && !painted(top)) top++;
+  while (bottom > top && !painted(bottom)) bottom--;
+  return [top, bottom + 1];
+}
+/** Resample the layers of `st` for the current canvas size (also called ahead of the fight by the VS screen). */
+function bakeStage(st) {
+  const width = cv.width;
+  if (baked.stage === st && baked.width === width) return;
+  baked = { stage: st, width, layers: {} };
+  if (width <= 640 || width > MAX_BAKED) return;
+  const s = (width / W) * (st.hd ? 0.5 : 1);
+  for (const name of LAYERS) {
+    const img = st[name];
+    const [top, bottom] = paintedRows(img),
+      y0 = Math.floor(top * s),
+      c = mk(Math.round(img.width * s), Math.max(1, Math.ceil(bottom * s) - y0)),
+      g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, -y0, c.width, Math.round(img.height * s));
+    baked.layers[name] = { c, y: y0 };
+  }
+}
+function drawLayer(st, name, x) {
+  const img = st[name],
+    b = baked.stage === st && baked.width === cv.width ? baked.layers[name] : null,
+    px = W / cv.width;
+  if (b) ctx.drawImage(b.c, x, b.y * px, b.c.width * px, b.c.height * px);
+  else {
+    const k = st.hd ? 0.5 : 1;
+    ctx.drawImage(img, x, 0, img.width * k, img.height * k);
+  }
+}
 function drawStage(st, cam, t) {
-  const k = st.hd ? 0.5 : 1,
-    r = (v) => Math.round(v * 2) / 2;
-  ctx.drawImage(st.sky, 0, 0, st.sky.width * k, st.sky.height * k);
+  // Menus and cutscenes flip through stages: only one that stays on screen is worth resampling.
+  if (st !== shown) {
+    shown = st;
+    shownFor = 0;
+  }
+  if (++shownFor === 20 || (baked.stage === st && baked.width !== cv.width)) bakeStage(st);
+  drawLayer(st, 'sky', 0);
   if (st.back) st.back(ctx, cam, t);
-  ctx.drawImage(st.far, -r(cam * 0.3), 0, st.far.width * k, st.far.height * k);
+  drawLayer(st, 'far', -snap(cam * 0.3));
   if (st.farA) st.farA(ctx, cam, t);
-  ctx.drawImage(st.mid, -r(cam * 0.6), 0, st.mid.width * k, st.mid.height * k);
+  drawLayer(st, 'mid', -snap(cam * 0.6));
   if (st.midA) st.midA(ctx, cam, t);
-  ctx.drawImage(st.floor, -cam, 0, st.floor.width * k, st.floor.height * k);
+  drawLayer(st, 'floor', -snap(cam));
 }
 
-export { BUILDERS, STAGES, buildNextStage, buildStages, drawStage };
+export { BUILDERS, STAGES, bakeStage, buildNextStage, buildStages, drawStage };

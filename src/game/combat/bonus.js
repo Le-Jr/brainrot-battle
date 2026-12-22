@@ -1,4 +1,3 @@
-import { hudBackdrop } from '../ui/hud.js';
 /* Bonus stage: smash a car before the timer runs out, meme reactions and XP payout. */
 import { ELON_LINES } from '../audio/elon-lines.js';
 import { PARROT_MEMES } from '../data/parrot-memes.js';
@@ -10,12 +9,12 @@ import { W, WORLD } from '../config.js';
 import { txt, vgrad } from '../core/canvas.js';
 import { readPad } from '../core/input.js';
 import { rnd } from '../core/math.js';
-import { FX, spark, updFX } from '../fx/particles.js';
+import { FX, spark } from '../fx/particles.js';
 import { bubble, parrot, parrotCane } from '../ui/widgets.js';
 import { Car } from './car.js';
 import { NOINP } from './constants.js';
 import { Fight } from './fight.js';
-import { band, comboCounter, lifeBar, namePlate, portraitChip, powerGauge, timerEmblem } from '../ui/hud.js';
+import { band, callouts, comboCounter, fighterHud, hudBackdrop, timerEmblem } from '../ui/hud.js';
 
 const BONUS_STAGE = { nonno: 10, cyber: 11, byd: 12 };
 class Bonus extends Fight {
@@ -83,15 +82,8 @@ class Bonus extends Fight {
     else this.say('MAMMA MIA! LA MIA MACCHINA!', IT);
   }
   update() {
-    this.tick++;
-    updFX();
-    if (this.shake > 0) this.shake -= 0.5;
+    this.tickFx();
     const car = this.f[1];
-    for (const f of this.f) {
-      if (f.dhpT > 0) f.dhpT--;
-      else if (f.dhp > f.hp) f.dhp = Math.max(f.hp, f.dhp - 0.6);
-    }
-    for (const c of this.combo) if (c) c.t--;
     if (this.bub && --this.bub.t <= 0) this.bub = null;
     if (this.type === 'byd') {
       if (this.parReact > 0) this.parReact--;
@@ -103,14 +95,7 @@ class Bonus extends Fight {
         }
       }
     }
-    if (this.superT > 0) {
-      this.superT--;
-      return;
-    }
-    if (this.hitstop > 0) {
-      this.hitstop--;
-      return;
-    }
+    if (this.frozen()) return;
     this.pt++;
     if (this.phase === 'intro') {
       if (this.pt === 2) VO.say('Bonus stage!', ANN);
@@ -212,16 +197,9 @@ class Bonus extends Fight {
   }
   drawHUD() {
     hudBackdrop();
-    const P1 = this.f[0],
-      car = this.f[1];
-    portraitChip(0, P1, this.tick);
-    portraitChip(1, car, this.tick);
-    lifeBar(0, P1.hp / 100, P1.dhp / 100, this.tick, P1.dhpT > 26);
-    lifeBar(1, car.hp / car.maxhp, car.dhp / car.maxhp, this.tick, car.dhpT > 26);
-    namePlate(0, P1.ch.short, P1.ch.col, 0, 0, this.tick);
-    txt('NV' + P1.lvl, 62, 33, 6, '#ffd23a');
-    namePlate(1, car.ch.short, car.ch.col, 0, 0, this.tick);
-    powerGauge(0, P1.meter, this.tick);
+    fighterHud(0, this.f[0], { need: 0, tick: this.tick, tag: 'NV' + this.f[0].lvl });
+    fighterHud(1, this.f[1], { need: 0, tick: this.tick, tag: '', gauge: false });
+    callouts(0, this.notes[0]);
     comboCounter(0, this.combo[0]);
     timerEmblem(String(this.timer).padStart(2, '0'), this.timer <= 10, this.tick);
   }

@@ -11,7 +11,7 @@ const lirili = {
   stage: 3,
   sp: 'clock',
   spName: 'RELOGIO',
-  st: { spd: 1.2, pow: 1.2, def: 1.2, reach: 1.1 },
+  st: { spd: 1.2, pow: 0.93, def: 1.1, reach: 1.1 },
   hurt: { w: 32, h: 66 },
   quote: 'Il tempo e mio. Tu sei solo in ritardo.',
   shout: 'TIC TAC!',

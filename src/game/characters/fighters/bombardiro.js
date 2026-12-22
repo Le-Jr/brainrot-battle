@@ -10,7 +10,7 @@ const bombardiro = {
   stage: 6,
   sp: 'bomb',
   spName: 'BOMBA',
-  st: { spd: 1.3, pow: 1.2, def: 1.1, reach: 1.1 },
+  st: { spd: 1.3, pow: 1.07, def: 0.92, reach: 1.1 },
   hurt: { w: 50, h: 52 },
   quote: 'Missione compiuta. Bombardiro vola via!',
   shout: 'BOMBA!',

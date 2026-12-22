@@ -18,6 +18,7 @@ const config = [
       'output/**',
       '.venv-chatterbox/**',
       '.venv-tts/**',
+      '.venv-sprites/**',
     ],
   },
   {

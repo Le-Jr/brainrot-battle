@@ -3,18 +3,17 @@ import { ctx } from '../core/canvas.js';
 import { OX, OY } from '../sprites/primitives.js';
 import { profile, sprite } from '../sprites/sprite.js';
 
-/**
- * Draw the head of `ch` into a `size` square at (x, y). The crop is centered on the top of the body measured
- * from the sprite pixels, biased towards the front where the faces are. `flip` mirrors it (right-side players).
- */
+/** Square around the face, from the feet: top of the measured body, biased towards the front where the faces are. */
+function faceOf(ch) {
+  const P = profile(ch),
+    bw = P.r - P.l;
+  return { cx: (P.l + P.r) / 2 + bw * 0.18, top: P.t - 4, size: Math.min(58, Math.max(36, bw * 0.66)) };
+}
+/** Draw the head of `ch` into a `size` square at (x, y). `flip` mirrors it (right-side players). */
 function headShot(ch, x, y, size, { tint = '', flip = false, t = 0, alt = false } = {}) {
   const img = sprite(ch, 'idle', Math.floor(t / 9) % 8, 0, alt, tint),
     k = img.hd ? 2 : 1,
-    P = profile(ch),
-    bw = P.r - P.l,
-    cs = Math.min(58, Math.max(36, bw * 0.66)),
-    cx = (P.l + P.r) / 2 + bw * 0.18,
-    cy = P.t - 4;
+    { cx, top: cy, size: cs } = faceOf(ch);
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, size, size);
@@ -43,4 +42,4 @@ function fitShot(img, x, y, size, flip = false) {
   ctx.restore();
 }
 
-export { fitShot, headShot };
+export { faceOf, fitShot, headShot };

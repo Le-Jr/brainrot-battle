@@ -3,35 +3,44 @@ import { UI, screenBackdrop, screenHeader, screenFooter, panel, fitLabel } from 
 /* VS splash before a fight (also warms the sprite cache). */
 import { AU } from '../audio/synth.js';
 import { IT, VO } from '../audio/voice.js';
+import { BRIBRI } from '../characters/fighters/bribri.js';
 import { BOSS } from '../characters/fighters/saturnita.js';
 import { Fight } from '../combat/fight.js';
 import { W } from '../config.js';
 import { ctx, txt } from '../core/canvas.js';
 import { CONFIRM, anyPressed } from '../core/input.js';
 import { go } from '../core/scene.js';
-import { drawSpr, sprite, warmList } from '../sprites/sprite.js';
-import { STAGES } from '../stages/index.js';
+import { drawSpr, sprite, warm, warmList } from '../sprites/sprite.js';
+import { effectJobs } from '../fx/impact.js';
+import { STAGES, bakeStage } from '../stages/index.js';
 import { FightScene } from './fight-scene.js';
 import { onMatch } from './flow.js';
 
 function VS(c1, c2, stage, opts, label) {
   return {
     id: 'vs',
+    loading: true, // prepares sprites and the stage: its frame times are not the fight's
     enter() {
       this.t = 0;
       AU.stop();
       AU.sfx('vs');
-      this.warm = [...warmList(c1, false), ...warmList(c2, c1 === c2)];
+      // the finale is always played with Bri Bri
+      const p1 = opts.finale ? BRIBRI : c1;
+      this.warm = [
+        ...warmList(c2, c1 === c2),
+        ...warmList(p1, false),
+        ...effectJobs(c2.col),
+        ...effectJobs(p1.col),
+      ];
       setTimeout(() => VO.say(c1.voice.replace(/!$/, '') + '... contro... ' + c2.voice, IT), 250);
     },
     update() {
       this.t++;
-      for (let i = 0; i < 12 && this.warm.length; i++) {
-        const w = this.warm.pop();
-        sprite(w[0], w[1], w[2], w[3], w[4], '');
-      }
+      warm(this.warm, 8);
+      if (this.t === 30 && !opts.finale) bakeStage(STAGES[stage]);
       if (this.t > 190 || (this.t > 50 && anyPressed(CONFIRM))) {
         const F = opts.finale ? new FinalFight(c1, opts) : new Fight(c1, c2, stage, opts);
+        F.pending = this.warm; // whatever is left is prepared during the round intro
         go(FightScene(F, (F2) => onMatch(F2, opts)));
       }
     },

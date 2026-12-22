@@ -4,7 +4,7 @@ import { isLocalHost } from './dev/local.js';
 import { AU } from './audio/synth.js';
 import { VO } from './audio/voice.js';
 import { FONT, setFont } from './config.js';
-import { ctx, initCanvas, watchCanvasResolution } from './core/canvas.js';
+import { clearLayers, ctx, initCanvas, watchCanvasResolution } from './core/canvas.js';
 import { attachKeyboard, pressVirtual, pressedQ, releaseVirtual } from './core/input.js';
 import { go, scene, startLoop, stopLoop } from './core/scene.js';
 import { on } from './events.js';
@@ -36,7 +36,8 @@ function boot(assetBase, intro, stageBase) {
       ? Promise.race([document.fonts.load('8px ' + FONT), new Promise((r) => setTimeout(r, 2500))])
       : Promise.resolve();
   booting = Promise.all([
-    fontReady.catch(() => {}),
+    // text painted before the web font arrived must not stay in the raster cache
+    fontReady.then(clearLayers, clearLayers),
     loadTupinicodeArt(),
     loadHD(assetBase),
     loadProjectileArt(assetBase),

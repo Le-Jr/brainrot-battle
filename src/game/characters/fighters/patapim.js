@@ -10,7 +10,7 @@ const patapim = {
   stage: 2,
   sp: 'quake',
   spName: 'TERREMOTO',
-  st: { spd: 1.4, pow: 1.1, def: 1.05, reach: 1.15 },
+  st: { spd: 1.4, pow: 0.95, def: 1.04, reach: 1.15 },
   hurt: { w: 30, h: 62 },
   quote: 'Brr brr patapim! La foresta ha parlato.',
   shout: 'BRR BRR!',

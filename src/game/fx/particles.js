@@ -1,11 +1,24 @@
 /* Particles, floating popups and hit rings. */
 import { FLOOR } from '../config.js';
-import { ctx, txt } from '../core/canvas.js';
+import { ctx, snap, txt } from '../core/canvas.js';
 import { rnd } from '../core/math.js';
+import { drawBursts } from './impact.js';
 
 /* ============================== EFFECTS ============================== */
-const FX = { parts: [], pops: [], rings: [] };
+const FX = { parts: [], pops: [], rings: [], bursts: [] };
+/** Particles beyond this are not worth their fill cost: a super with rubble and smoke stays under it. */
+const MAX_PARTS = 280;
+function resetFX() {
+  for (const list of Object.values(FX)) list.length = 0;
+}
+/** Drop finished items in place, without allocating a new array every step. */
+function prune(list, alive) {
+  let n = 0;
+  for (const item of list) if (alive(item)) list[n++] = item;
+  list.length = n;
+}
 function spark(x, y, cols, n, spd, grav = 0.12) {
+  n = Math.min(n, MAX_PARTS - FX.parts.length);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2,
       s = rnd(spd * 0.3, spd);
@@ -36,17 +49,21 @@ function updFX() {
       p.vy *= -0.3;
     }
   }
-  FX.parts = FX.parts.filter((p) => p.life > 0);
+  prune(FX.parts, (p) => p.life > 0);
   for (const p of FX.pops) {
-    p.y -= 0.45;
+    // quick rise that settles, instead of a constant drift
+    p.y -= Math.max(0.15, (p.life - 28) * 0.075);
     p.life--;
   }
-  FX.pops = FX.pops.filter((p) => p.life > 0);
+  prune(FX.pops, (p) => p.life > 0);
   for (const r of FX.rings) r.t++;
-  FX.rings = FX.rings.filter((r) => r.t < 10);
+  prune(FX.rings, (r) => r.t < 10);
+  for (const b of FX.bursts) b.t++;
+  prune(FX.bursts, (b) => b.t < 12);
 }
 function drawFX(cam) {
   for (const r of FX.rings) {
+    if (r.t < 0) continue;
     const L = 4 + r.t * 2.2,
       x = Math.round(r.x - cam),
       y = Math.round(r.y);
@@ -62,8 +79,14 @@ function drawFX(cam) {
   }
   for (const p of FX.parts) {
     ctx.fillStyle = p.c;
-    ctx.fillRect(Math.round(p.x - cam), Math.round(p.y), p.s, p.s);
+    const x = snap(p.x - cam),
+      y = snap(p.y);
+    ctx.fillRect(x, y, p.s, p.s);
+    // fast sparks leave a short streak
+    if (p.s === 1 && Math.abs(p.vx) + Math.abs(p.vy) > 1.6)
+      ctx.fillRect(x - p.vx * 0.9, y - p.vy * 0.9, 1, 1);
   }
+  drawBursts(cam);
   for (const p of FX.pops) {
     const a = Math.min(1, p.life / 12);
     ctx.globalAlpha = a;
@@ -72,4 +95,4 @@ function drawFX(cam) {
   }
 }
 
-export { FX, drawFX, popup, spark, updFX };
+export { FX, drawFX, popup, resetFX, spark, updFX };

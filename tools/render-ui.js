@@ -72,7 +72,7 @@ for (let m = 0; m < 8; m++)
     s.t = 120;
     s.m = m;
   });
-for (let pg = 0; pg < 2; pg++)
+for (let pg = 0; pg < T.Moves.pages(); pg++)
   capture('MOVES ' + pg, T.Moves, (s) => {
     s.pg = pg;
   });

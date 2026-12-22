@@ -30,6 +30,7 @@ output/
 # Local speech generation environments
 .venv-chatterbox/
 .venv-tts/
+.venv-sprites/
 __pycache__/
 
 # High-resolution finale masters; processed assets and prompts are shipped.

@@ -339,20 +339,17 @@ export function installLocalInspector({ hostname, target, onAvailability = () =>
       }
       return false;
     },
-    draw() {
+    draw(scene) {
       if (!this.open) {
-        // An explicit local label makes active cheats visible while reviewing the game.
-        ctx.fillStyle = 'rgba(5,8,18,.85)';
-        ctx.fillRect(2, 174, 132, 6);
-        txt(
-          DEBUG.testing ? 'F2 TESTES · XP ISOLADO' : 'F2 PAINEL LOCAL',
-          4,
-          174,
-          6,
-          DEBUG.testing ? UI.gold : UI.muted,
-          'left',
-          null,
-        );
+        // Active cheats stay visible while reviewing the game; otherwise the page toolbar already offers F2.
+        if (!DEBUG.testing) return;
+        // under the timer during a fight, so the power gauge stays readable
+        if (scene?.id === 'fight') txt('F2 TESTES', 160, 35, 6, UI.gold, 'center');
+        else {
+          ctx.fillStyle = 'rgba(5,8,18,.85)';
+          ctx.fillRect(2, 174, 132, 6);
+          txt('F2 TESTES · XP ISOLADO', 4, 174, 6, UI.gold, 'left', null);
+        }
         return;
       }
       ctx.fillStyle = 'rgba(5,8,18,.96)';

@@ -21,6 +21,10 @@ const WARNING =
 const Intro = {
   id: 'intro',
   tapStart: true,
+  /** The stages are painted behind the loading screen (see govern() in core/scene.js). */
+  get loading() {
+    return this.phase === 'load';
+  },
   /** Set by the engine when the font and the character atlases are loaded. */
   assetsReady: false,
   enter() {

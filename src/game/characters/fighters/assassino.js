@@ -10,7 +10,7 @@ const assassino = {
   stage: 4,
   sp: 'slash',
   spName: 'TELEPORTE',
-  st: { spd: 1.9, pow: 1, def: 0.9, reach: 1.15 },
+  st: { spd: 1.9, pow: 1.15, def: 0.93, reach: 1.15 },
   hurt: { w: 28, h: 60 },
   quote: 'Silenzioso come la schiuma. Letale come un espresso.',
   shout: 'ZAN!',

@@ -10,7 +10,7 @@ const chimp = {
   stage: 8,
   sp: 'banana',
   spName: 'BANANARANGUE',
-  st: { spd: 1.9, pow: 0.9, def: 0.95, reach: 0.9 },
+  st: { spd: 1.9, pow: 1.05, def: 1, reach: 0.9 },
   hurt: { w: 28, h: 60 },
   quote: 'Bananini per tutti! Tranne che per te.',
   shout: 'BANANINI!',

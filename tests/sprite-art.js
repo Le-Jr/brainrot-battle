@@ -6,6 +6,10 @@ import { PROJECTILE_ART } from '../src/game/data/projectile-art.js';
 import { T, createCanvas } from './harness.js';
 import { drawProjectileArt } from '../src/game/sprites/projectile-art.js';
 import { HD, drawHD } from '../src/game/sprites/hd.js';
+import { MOVE_POSES } from '../src/game/data/move-frames.js';
+import { hasMove } from '../src/game/sprites/moves-art.js';
+import { BRIBRI } from '../src/game/characters/fighters/bribri.js';
+import { MEGA_BOSS } from '../src/game/characters/fighters/saturnita-mega.js';
 
 const hash = (canvas) =>
   crypto
@@ -84,3 +88,43 @@ for (const ch of roster)
   for (const pose of ['idle', 'walk', 'crouch', 'cblock', 'cpunch', 'ckick', 'kick', 'jump', 'fall'])
     for (const phase of [0.5, 1, 0.25]) drawHD(rigidContext, ch, pose, 2, phase);
 console.log('ALL OK: character poses never stretch or compress sprite pixels');
+
+// Extra pose strips: every fighter has its own drawing for low, air and falling poses, on the floor and inside the cell.
+const MOVES = [
+  ['cpunch', 0, 1],
+  ['ckick', 0, 1],
+  ['jpunch', 0, 1],
+  ['jkick', 0, 1],
+  ['dive', 0, 1],
+  ['spike', 0, 1],
+  ['flip', 0, 1],
+  ...[0, 1, 2, 3, 4].map((f) => ['fall', f, 0]),
+  ['down', 0, 0],
+];
+assert.equal(MOVES.length, MOVE_POSES.length);
+for (const ch of [...roster, BRIBRI, MEGA_BOSS]) {
+  const drawn = new Set();
+  for (const [pose, f, a] of MOVES) {
+    const at = `${ch.id}: ${pose} ${f}`;
+    assert.ok(hasMove(ch.id, pose, f, a), at + ' has a strip cell');
+    const image = T.sprite(ch, pose, f, a, false, ''),
+      { width: w, height: h } = image,
+      { data } = image.getContext('2d').getImageData(0, 0, w, h);
+    let area = 0,
+      bottom = 0;
+    for (let i = 3; i < data.length; i += 4)
+      if (data[i] >= 128) {
+        area++;
+        bottom = Math.floor((i - 3) / 4 / w);
+      }
+    const floor = bottom - 199; // sheet pixels below the floor line
+    assert.ok(area > 2500, at + ' is painted');
+    assert.ok(floor <= 6, `${at} sinks ${floor} px into the floor`);
+    if (['cpunch', 'ckick', 'down'].includes(pose)) assert.ok(floor >= -3, `${at} floats ${-floor} px`);
+    drawn.add(hash(image));
+  }
+  assert.equal(drawn.size, MOVES.length, ch.id + ': no pose repeats another one');
+  // single-drawing poses must not be cached once per animation frame
+  assert.equal(T.sprite(ch, 'down', 1, 0, false, ''), T.sprite(ch, 'down', 0, 0, false, ''));
+}
+console.log(`ALL OK: ${MOVES.length} extra poses for ${roster.length + 2} fighters`);

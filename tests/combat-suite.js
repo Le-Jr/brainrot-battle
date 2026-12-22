@@ -35,16 +35,16 @@ try {
     return oc.call(this, f);
   };
   const os = T.Fighter.prototype.startSpecial;
-  T.Fighter.prototype.startSpecial = function (o, g, k) {
-    const r = os.call(this, o, g, k);
+  T.Fighter.prototype.startSpecial = function (o, g, k, ...rest) {
+    const r = os.call(this, o, g, k, ...rest);
     if (r && k === 'ex') stat.ex++;
     if (r && k === 'super') stat.sup++;
     return r;
   };
   const oa = T.Fighter.prototype.startAtk;
-  T.Fighter.prototype.startAtk = function (n) {
+  T.Fighter.prototype.startAtk = function (n, ...rest) {
     if (n === 'up') stat.ups++;
-    return oa.call(this, n);
+    return oa.call(this, n, ...rest);
   };
   const all = [...T.CH, T.BOSS];
   let w0 = 0,
@@ -133,4 +133,5 @@ try {
   console.log('ALL OK');
 } catch (e) {
   console.error('ERR', e.stack);
+  process.exitCode = 1;
 }

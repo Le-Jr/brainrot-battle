@@ -2,7 +2,6 @@ import { UI, panel } from '../ui/theme.js';
 /* Training mode: dummy opponent, infinite health, combo damage readout. */
 import { W } from '../config.js';
 import { txt } from '../core/canvas.js';
-import { updFX } from '../fx/particles.js';
 import { XP } from '../progression/xp.js';
 import { NOINP } from './constants.js';
 import { Fight } from './fight.js';
@@ -12,25 +11,11 @@ class Training extends Fight {
     super(ch, opp, Math.floor(Math.random() * 11), { dummy: true, lv: [XP.lvl(ch.id), 1], quiet: true });
     this.idleT = 0;
     this.show = 0;
+    this.log = [];
   }
   update() {
-    this.tick++;
-    updFX();
-    if (this.shake > 0) this.shake -= 0.5;
-    if (this.flashT > 0) this.flashT--;
-    for (const f of this.f) {
-      if (f.dhpT > 0) f.dhpT--;
-      else if (f.dhp > f.hp) f.dhp = Math.max(f.hp, f.dhp - 0.6);
-    }
-    for (const c of this.combo) if (c) c.t--;
-    if (this.superT > 0) {
-      this.superT--;
-      return;
-    }
-    if (this.hitstop > 0) {
-      this.hitstop--;
-      return;
-    }
+    this.tickFx();
+    if (this.frozen()) return;
     if (this.phase === 'intro') {
       this.phase = 'fight';
     }
@@ -57,20 +42,36 @@ class Training extends Fight {
     if (this.show && this.show.t > 0) this.show.t--;
   }
   onKO() {}
+  input(i) {
+    const inp = super.input(i);
+    if (i === 0) this.record(inp);
+    return inp;
+  }
+  /** Keep the last buttons, each with the direction held when it was pressed. */
+  record(inp) {
+    const btn = (inp.pp ? 'S' : '') + (inp.pk ? 'C' : '') + (inp.ps ? 'E' : '');
+    if (!btn) return;
+    const f = this.f[0],
+      fwd = f.dir > 0 ? inp.right : inp.left,
+      back = f.dir > 0 ? inp.left : inp.right;
+    this.log.unshift((inp.down ? '↓' : inp.up ? '↑' : fwd ? '→' : back ? '←' : '') + btn);
+    this.log.length = Math.min(this.log.length, 8);
+  }
   drawBanner() {
-    panel(W / 2 - 64, 40, 128, 48, UI.line, 'rgba(5,8,18,.93)');
-    txt('TREINO', W / 2, 45, 6, UI.p2, 'center', null);
+    const y = 54,
+      best = this.show && this.show.t > 0;
+    panel(W / 2 - 68, y, 136, 34, UI.line, 'rgba(5,8,18,.88)');
+    txt(best ? 'DANO: ' + this.show.dmg : 'TREINO', W / 2, y + 5, 6, best ? UI.gold : UI.p2, 'center', null);
     txt(
-      this.show && this.show.t > 0 ? 'DANO: ' + this.show.dmg : 'PRATIQUE COMBOS',
+      this.log.length ? [...this.log].reverse().join(' ').slice(-19) : 'PRATIQUE COMBOS',
       W / 2,
-      56,
+      y + 15,
       6,
-      UI.gold,
+      UI.white,
       'center',
       null,
     );
-    txt('ESC PAUSA', W / 2, 67, 6, UI.muted, 'center', null);
-    txt('TAB HITBOXES', W / 2, 78, 6, UI.white, 'center', null);
+    txt('ESC GOLPES · TAB BOX', W / 2, y + 25, 6, UI.muted, 'center', null);
   }
 }
 

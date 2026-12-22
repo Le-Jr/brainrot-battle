@@ -10,7 +10,7 @@ const tung = {
   stage: 5,
   sp: 'bat',
   spName: 'TACO SAHUR',
-  st: { spd: 1.5, pow: 1.15, def: 0.95, reach: 1.25 },
+  st: { spd: 1.5, pow: 1.2, def: 0.97, reach: 1.25 },
   hurt: { w: 26, h: 62 },
   quote: 'Tung tung tung... hai risposto troppo tardi.',
   shout: 'TUNG!',
