@@ -2,7 +2,7 @@
   "name": "brainrot-battaglia",
   "version": "1.0.0",
   "private": true,
-  "description": "Brainrot Battaglia: Ultra Caos \u2014 jogo de luta 2D estilo Street Fighter II com memes do Italian brainrot, feito em Next.js e Canvas 2D.",
+  "description": "Brainrot Battaglia: Ultra Caos — jogo de luta 2D estilo Street Fighter II com memes do Italian brainrot, feito em Next.js e Canvas 2D.",
   "type": "module",
   "engines": {
     "node": ">=20.9.0"
@@ -43,7 +43,7 @@
     "test:music": "node tests/music.js && node tests/audio-menus.js"
   },
   "dependencies": {
-    "next": "16.4.2",
+    "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -53,7 +53,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.2.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.0",
     "prettier": "^3.9.0",
     "typescript": "^5.9.3"
